@@ -9,7 +9,7 @@ type BackendCandidate = {
   poste: string;
   annee_experience: number;
   competence: string[];
-  statut?: 'valide' | 'non_valide';
+  statut?: 'pending' | 'interviewed' | 'hired' | 'rejected';
   commentaire?: string;
   createdAt: string;
   updatedAt?: string;
@@ -48,7 +48,7 @@ test.describe('Scénario E2E complet', () => {
         poste: 'UX Designer',
         annee_experience: 4,
         competence: ['Figma', 'Research'],
-        statut: 'non_valide',
+        statut: 'pending',
         commentaire: 'Profil initial',
         createdAt: now,
       },
@@ -112,7 +112,7 @@ test.describe('Scénario E2E complet', () => {
           annee_experience: body.annee_experience,
           competence: body.competence,
           commentaire: body.commentaire,
-          statut: 'non_valide',
+          statut: 'pending',
           createdAt: now,
         };
 
@@ -133,7 +133,7 @@ test.describe('Scénario E2E complet', () => {
       if (method === 'PUT' && /\/candidates\/[^/]+$/.test(path)) {
         const candidateId = path.split('/').pop();
         const body = request.postDataJSON() as {
-          statut?: 'valide' | 'non_valide';
+          statut?: 'pending' | 'interviewed' | 'hired' | 'rejected';
         };
 
         const candidate = candidates.find((item) => item.id === candidateId);
@@ -159,6 +159,64 @@ test.describe('Scénario E2E complet', () => {
           headers: responseHeaders,
           body: JSON.stringify({
             message: 'Candidate updated',
+            data: candidate,
+          }),
+        });
+        return;
+      }
+
+      if (method === 'POST' && /\/candidates\/[^/]+\/validate$/.test(path)) {
+        const candidateId = path.split('/').at(-2);
+        const candidate = candidates.find((item) => item.id === candidateId);
+
+        if (!candidate) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/json',
+            headers: responseHeaders,
+            body: JSON.stringify({ message: 'Candidate not found' }),
+          });
+          return;
+        }
+
+        candidate.statut = 'interviewed';
+        candidate.updatedAt = now;
+
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: responseHeaders,
+          body: JSON.stringify({
+            message: 'Candidate validated',
+            data: candidate,
+          }),
+        });
+        return;
+      }
+
+      if (method === 'POST' && /\/candidates\/[^/]+\/reject$/.test(path)) {
+        const candidateId = path.split('/').at(-2);
+        const candidate = candidates.find((item) => item.id === candidateId);
+
+        if (!candidate) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/json',
+            headers: responseHeaders,
+            body: JSON.stringify({ message: 'Candidate not found' }),
+          });
+          return;
+        }
+
+        candidate.statut = 'rejected';
+        candidate.updatedAt = now;
+
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: responseHeaders,
+          body: JSON.stringify({
+            message: 'Candidate rejected',
             data: candidate,
           }),
         });

@@ -46,21 +46,29 @@ export const handlers = [
   http.get(`${API_BASE_URL}/candidates`, () => {
     return HttpResponse.json(
       {
-        data: [
-          {
-            id: '1',
-            firstName: 'John',
-            lastName: 'Doe',
-            email: 'john@example.com',
-            phone: '0612345678',
-            position: 'Developer',
-            status: 'approved',
-            createdAt: new Date().toISOString(),
+        message: 'Liste des candidats recuperee avec succes',
+        data: {
+          items: [
+            {
+              id: '1',
+              prenom: 'John',
+              nom: 'Doe',
+              email: 'john@example.com',
+              telephone: '0612345678',
+              poste: 'Developer',
+              annee_experience: 3,
+              competence: ['React'],
+              statut: 'pending',
+              createdAt: new Date().toISOString(),
+            },
+          ],
+          pagination: {
+            total: 1,
+            page: 1,
+            limit: 10,
+            totalPages: 1,
           },
-        ],
-        total: 1,
-        page: 1,
-        limit: 10,
+        },
       },
       { status: 200 }
     );
@@ -71,9 +79,13 @@ export const handlers = [
 
     return HttpResponse.json(
       {
-        id: 'new-candidate-id',
-        ...body,
-        createdAt: new Date().toISOString(),
+        message: 'Candidat cree avec succes',
+        data: {
+          id: 'new-candidate-id',
+          ...body,
+          statut: 'pending',
+          createdAt: new Date().toISOString(),
+        },
       },
       { status: 201 }
     );
@@ -84,9 +96,12 @@ export const handlers = [
 
     return HttpResponse.json(
       {
-        id: params.id,
-        ...body,
-        updatedAt: new Date().toISOString(),
+        message: 'Candidat mis a jour avec succes',
+        data: {
+          id: params.id,
+          ...body,
+          updatedAt: new Date().toISOString(),
+        },
       },
       { status: 200 }
     );
@@ -96,14 +111,41 @@ export const handlers = [
     return HttpResponse.json({ message: 'Candidate deleted' }, { status: 200 });
   }),
 
-  http.post(`${API_BASE_URL}/candidates/validate`, async ({ request }) => {
-    const body = (await request.json()) as Record<string, unknown>;
-
+  http.post(`${API_BASE_URL}/candidates/:id/validate`, ({ params }) => {
     return HttpResponse.json(
       {
-        valid: true,
-        errors: [],
-        data: body,
+        message: 'Candidat valide avec succes',
+        data: {
+          id: params.id,
+          prenom: 'John',
+          nom: 'Doe',
+          email: 'john@example.com',
+          poste: 'Developer',
+          annee_experience: 3,
+          competence: ['React'],
+          statut: 'interviewed',
+          updatedAt: new Date().toISOString(),
+        },
+      },
+      { status: 200 }
+    );
+  }),
+
+  http.post(`${API_BASE_URL}/candidates/:id/reject`, ({ params }) => {
+    return HttpResponse.json(
+      {
+        message: 'Candidat refuse avec succes',
+        data: {
+          id: params.id,
+          prenom: 'John',
+          nom: 'Doe',
+          email: 'john@example.com',
+          poste: 'Developer',
+          annee_experience: 3,
+          competence: ['React'],
+          statut: 'rejected',
+          updatedAt: new Date().toISOString(),
+        },
       },
       { status: 200 }
     );

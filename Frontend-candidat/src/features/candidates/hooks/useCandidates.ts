@@ -115,6 +115,24 @@ export const useCandidates = () => {
     }
   }, []);
 
+  const rejectCandidate = useCallback(async (id: string) => {
+    setIsLoading(true);
+    try {
+      const rejected = await candidateService.rejectCandidate(id);
+      setCandidates((prev) =>
+        prev.map((candidate) => (candidate.id === id ? rejected : candidate))
+      );
+      toast.success('Candidat refusé.', { position: 'top-right', autoClose: 2000 });
+      return rejected;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Erreur lors du refus';
+      toast.error(`Erreur : ${errorMessage}`, { position: 'top-right', autoClose: 3000 });
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   const getCandidate = useCallback((id: string) => {
     return candidates.find((candidate) => candidate.id === id);
   }, [candidates]);
@@ -128,6 +146,7 @@ export const useCandidates = () => {
     updateCandidate,
     deleteCandidate,
     validateCandidate,
+    rejectCandidate,
     getCandidate,
     fetchCandidates,
   };

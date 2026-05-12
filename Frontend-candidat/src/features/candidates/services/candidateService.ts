@@ -11,7 +11,7 @@ export interface BackendCandidate {
   poste: string;
   annee_experience: number;
   competence: string[];
-  statut?: 'valide' | 'non_valide';
+  statut?: 'pending' | 'interviewed' | 'hired' | 'rejected';
   est_supprime?: boolean;
   commentaire?: string;
   createdAt?: string;
@@ -46,7 +46,7 @@ type BackendCandidatePayload = Partial<{
   poste: string;
   annee_experience: number;
   competence: string[];
-  statut: 'valide' | 'non_valide';
+  statut: 'pending' | 'interviewed' | 'hired' | 'rejected';
   commentaire: string;
 }>;
 
@@ -86,7 +86,7 @@ const frontendToBackend = (candidate: CreateCandidateInput | UpdateCandidateInpu
   if ('skills' in candidate && candidate.skills) mapped.competence = candidate.skills;
   if ('notes' in candidate && candidate.notes) mapped.commentaire = candidate.notes;
   if ('status' in candidate && candidate.status) {
-    mapped.statut = (candidate.status === 'hired' || candidate.status === 'interviewed') ? 'valide' : 'non_valide';
+    mapped.statut = candidate.status;
   }
 
   return mapped;
@@ -94,8 +94,6 @@ const frontendToBackend = (candidate: CreateCandidateInput | UpdateCandidateInpu
 
 // Mapper backend vers frontend
 const backendToFrontend = (candidate: BackendCandidate): Candidate => {
-  const status: Candidate['status'] = candidate.statut === 'valide' ? 'hired' : 'pending';
-
   return {
     id: candidate.id || candidate._id || '',
     firstName: candidate.prenom,
@@ -103,7 +101,7 @@ const backendToFrontend = (candidate: BackendCandidate): Candidate => {
     email: candidate.email,
     phone: candidate.telephone,
     position: candidate.poste,
-    status,
+    status: candidate.statut ?? 'pending',
     experience: candidate.annee_experience,
     skills: candidate.competence,
     appliedDate: candidate.createdAt ? new Date(candidate.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
@@ -164,6 +162,11 @@ export const candidateService = {
   // Valider un candidat
   async validateCandidate(id: string): Promise<Candidate> {
     const response = await api.post<ApiResponse<BackendCandidate>>(`/candidates/${id}/validate`);
+    return backendToFrontend(response.data?.data);
+  },
+
+  async rejectCandidate(id: string): Promise<Candidate> {
+    const response = await api.post<ApiResponse<BackendCandidate>>(`/candidates/${id}/reject`);
     return backendToFrontend(response.data?.data);
   },
 };

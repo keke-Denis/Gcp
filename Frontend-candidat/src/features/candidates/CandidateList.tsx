@@ -61,7 +61,7 @@ const STATUS_CONFIG = {
 } as const;
 
 export const CandidateList = () => {
-  const { candidates, pagination, fetchCandidates, updateCandidate, deleteCandidate } = useCandidates();
+  const { candidates, pagination, fetchCandidates, validateCandidate, rejectCandidate, deleteCandidate } = useCandidates();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [showForm, setShowForm] = useState(false);
@@ -75,11 +75,7 @@ export const CandidateList = () => {
   }>({ isOpen: false });
 
 
-  const backendStatus = statusFilter === 'all'
-    ? undefined
-    : statusFilter === 'interviewed' || statusFilter === 'hired'
-      ? 'valide'
-      : 'non_valide';
+  const backendStatus = statusFilter === 'all' ? undefined : statusFilter;
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -697,8 +693,11 @@ export const CandidateList = () => {
         variant={confirmDialog.action === 'validate' ? 'success' : 'danger'}
         onConfirm={async () => {
           if (confirmDialog.candidateId) {
-            const newStatus = confirmDialog.action === 'validate' ? 'interviewed' : 'rejected';
-            await updateCandidate(confirmDialog.candidateId, { status: newStatus });
+            if (confirmDialog.action === 'validate') {
+              await validateCandidate(confirmDialog.candidateId);
+            } else {
+              await rejectCandidate(confirmDialog.candidateId);
+            }
             setConfirmDialog({ isOpen: false });
           }
         }}

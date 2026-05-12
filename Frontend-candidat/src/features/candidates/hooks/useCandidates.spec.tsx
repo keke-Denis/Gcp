@@ -12,6 +12,7 @@ vi.mock('../services/candidateService', () => ({
     updateCandidate: vi.fn(),
     deleteCandidate: vi.fn(),
     validateCandidate: vi.fn(),
+    rejectCandidate: vi.fn(),
   },
 }));
 
@@ -228,7 +229,7 @@ describe('useCandidates hook', () => {
       skills: ['Cloud'],
       appliedDate: '2025-01-01',
     };
-    const validatedCandidate = { ...initialCandidate, status: 'hired' as const };
+    const validatedCandidate = { ...initialCandidate, status: 'interviewed' as const };
 
     mockedCandidateService.listCandidates.mockResolvedValue({
       items: [initialCandidate],
@@ -245,8 +246,41 @@ describe('useCandidates hook', () => {
     });
 
     expect(validatedResult).toEqual(validatedCandidate);
-    expect(hook.current().candidates[0].status).toBe('hired');
+    expect(hook.current().candidates[0].status).toBe('interviewed');
     expect(mockedToast.success).toHaveBeenCalledWith('Candidat validé ! ✨', expect.objectContaining({ position: 'top-right' }));
+  });
+
+  it('refuse un candidat et met à jour son statut', async () => {
+    const initialCandidate: Candidate = {
+      id: '7',
+      firstName: 'Emma',
+      lastName: 'Noel',
+      email: 'emma.noel@example.com',
+      position: 'Data',
+      status: 'pending',
+      experience: 4,
+      skills: ['SQL'],
+      appliedDate: '2025-01-01',
+    };
+    const rejectedCandidate = { ...initialCandidate, status: 'rejected' as const };
+
+    mockedCandidateService.listCandidates.mockResolvedValue({
+      items: [initialCandidate],
+      pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+    });
+    mockedCandidateService.rejectCandidate.mockResolvedValue(rejectedCandidate);
+
+    const hook = await renderCandidatesHook();
+    await waitFor(() => expect(hook.current().candidates).toHaveLength(1));
+
+    let rejectedResult: Candidate | undefined;
+    await act(async () => {
+      rejectedResult = await hook.current().rejectCandidate('7');
+    });
+
+    expect(rejectedResult).toEqual(rejectedCandidate);
+    expect(hook.current().candidates[0].status).toBe('rejected');
+    expect(mockedToast.success).toHaveBeenCalledWith('Candidat refusé.', expect.objectContaining({ position: 'top-right' }));
   });
 
   it('retourne un candidat par son ID avec getCandidate', async () => {
